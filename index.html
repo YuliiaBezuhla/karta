@@ -1,0 +1,353 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta property="og:title" content="Мой год на карте">
+<meta property="og:description" content="Как сделать видео со всеми поездками за год из Google Хронологии: файл, ChatGPT и готовый промпт.">
+<style>:root{padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}body{margin:0}[hidden]{display:none!important}</style>
+<title>Мой год на карте</title>
+<meta name="description" content="Как сделать анимацию всех своих поездок за год из Google Хронологии: файл, ChatGPT и готовый промпт.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Montserrat:wght@600;700;800&family=Inter:wght@400;500;600&display=swap">
+<style>
+/* Layout: one narrow column, three numbered steps (a real sequence), author card at the end. Palette: light bg, Юлия brand accents (black, burgundy). */
+:root{
+  --bg:#FFFEFD; --leaf:#F7E8E9; --leaf-l:#FBF1F1; --leaf-d:#EFD3D6;
+  --forest:#141010; --forest-2:#2B2224; --stone:#F7F5F4; --char:#4A4243; --mute:#857B7C;
+  --line:rgba(20,16,16,.12); --route:#871E39; --route-old:#888F94; --card:#FFFFFF; --on-forest:#FFFFFF;
+  --acc:#8E1420; --acc-2:#6E0F18; --on-acc:#FFFFFF; --acc-soft:#F2A7AE;
+  --f-h:"Montserrat","Helvetica Neue",Arial,system-ui,sans-serif;
+  --f-b:"Inter","Helvetica Neue",Arial,system-ui,sans-serif;
+  --r:24px;
+}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){
+  --bg:#121010; --leaf:#2A1719; --leaf-l:#1E1314; --leaf-d:#3A1F22; --forest:#F4EDED; --forest-2:#FFFFFF;
+  --stone:#1A1515; --char:#D2C9CA; --mute:#9A8F90; --line:rgba(244,237,237,.14); --route:#E06A87; --route-old:#6E7579; --card:#191414; --on-forest:#141010;
+  --acc:#D23A48; --acc-2:#E3170A; --on-acc:#FFFFFF; --acc-soft:#F2A7AE; color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#121010; --leaf:#2A1719; --leaf-l:#1E1314; --leaf-d:#3A1F22; --forest:#F4EDED; --forest-2:#FFFFFF;
+  --stone:#1A1515; --char:#D2C9CA; --mute:#9A8F90; --line:rgba(244,237,237,.14); --route:#E06A87; --route-old:#6E7579; --card:#191414; --on-forest:#141010;
+  --acc:#D23A48; --acc-2:#E3170A; --on-acc:#FFFFFF; --acc-soft:#F2A7AE; color-scheme:dark}
+*{box-sizing:border-box}
+html{background:var(--bg);scroll-behavior:smooth}
+body{background:var(--bg);color:var(--char);font:400 16px/1.6 var(--f-b);-webkit-font-smoothing:antialiased;
+  padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+img{max-width:100%;display:block;height:auto}
+a{color:inherit}
+button{font:inherit;color:inherit;border:0;background:none;cursor:pointer;padding:0}
+:focus-visible{outline:2px solid var(--forest);outline-offset:3px;border-radius:12px}
+.wrap{max-width:720px;margin:0 auto}
+.ic{width:1em;height:1em;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;flex:none}
+
+/* top pill */
+body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset-top,0px);z-index:10;background:var(--bg)}
+.nav{position:sticky;top:env(safe-area-inset-top,0px);z-index:20;padding-top:10px}
+.nav-in{display:flex;align-items:center;gap:10px;background:color-mix(in srgb,var(--stone) 92%,transparent);border:1px solid var(--line);border-radius:99px;padding:6px 6px 6px 16px}
+.brand{font:700 13px/1 var(--f-h);letter-spacing:.08em;color:var(--forest);text-decoration:none}
+.nav .btn{margin-left:auto;padding:10px 16px;font-size:13px}
+
+/* type */
+.badge{display:inline-flex;align-items:center;gap:6px;font:500 12px/1 var(--f-b);color:var(--forest);background:var(--stone);border:1px solid var(--line);border-radius:99px;padding:7px 12px}
+h1,h2,h3{font-family:var(--f-h);color:var(--forest);letter-spacing:-.03em;text-wrap:balance;margin:0}
+h1{font-size:clamp(36px,10vw,64px);line-height:1.04;font-weight:700;margin-top:16px}
+h2{font-size:clamp(25px,6.4vw,36px);line-height:1.12;font-weight:700}
+h3{font-size:17px;line-height:1.3;font-weight:600;letter-spacing:-.01em}
+.g{background:var(--acc);color:var(--on-acc);border-radius:10px;padding:0 .16em;box-decoration-break:clone;-webkit-box-decoration-break:clone}
+.lede{font-size:clamp(16px,4.2vw,19px);color:var(--char);max-width:34ch;margin:16px 0 0}
+p{margin:0}
+.muted{color:var(--mute);font-size:14px}
+
+/* buttons */
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;font:600 15px/1 var(--f-b);color:var(--on-acc);background:var(--acc);border-radius:99px;padding:15px 22px;text-decoration:none;transition:background .2s,transform .15s}
+.btn:hover{background:var(--acc-2)}
+.btn:active{transform:scale(.97)}
+.btn.dark{background:var(--forest);color:var(--on-forest)}
+.btn.dark:hover{background:var(--forest-2)}
+.btn.ghost{background:transparent;color:var(--forest);box-shadow:inset 0 0 0 1px var(--line)}
+.btn.ghost:hover{background:var(--stone)}
+.btn .ic{font-size:17px}
+
+/* hero */
+.hero{display:grid;grid-template-columns:1fr;gap:22px;padding-block:36px 8px;align-items:center}
+@media (min-width:640px){.hero{grid-template-columns:1.25fr .75fr}}
+.hero-txt{min-width:0}
+.map{position:relative;aspect-ratio:9/16;max-width:240px;width:100%;justify-self:center;border-radius:28px;overflow:hidden;background:var(--stone);border:1px solid var(--line)}
+@media (max-width:639px){.map{max-width:100%;aspect-ratio:16/10}}
+.map canvas{width:100%;height:100%;display:block}
+.map .km{position:absolute;left:12px;right:12px;bottom:12px;background:var(--card);border-radius:16px;padding:10px 14px;box-shadow:0 6px 24px rgba(0,0,0,.08);font:500 12px/1.3 var(--f-b);color:var(--mute)}
+.map .km b{display:block;font:800 22px/1.1 var(--f-h);color:var(--route);letter-spacing:-.02em}
+.facts{display:flex;flex-wrap:wrap;gap:8px;margin-top:20px}
+
+/* steps */
+.steps{display:grid;gap:18px;padding-block:28px 8px}
+.step{background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:22px clamp(16px,4vw,28px);display:grid;gap:16px;min-width:0}
+.step-h{display:flex;gap:14px;align-items:flex-start}
+.num{flex:none;display:grid;place-items:center;width:40px;height:40px;border-radius:50%;background:var(--acc);color:var(--on-acc);font:700 17px/1 var(--f-h)}
+.step-h div{min-width:0}
+.step-h p{margin-top:6px}
+
+.tabs{display:inline-flex;background:var(--stone);border:1px solid var(--line);border-radius:99px;padding:4px;gap:4px;justify-self:start}
+.tab{font:600 14px/1 var(--f-b);padding:10px 16px;border-radius:99px;color:var(--char)}
+.tab[aria-selected="true"]{background:var(--acc);color:var(--on-forest)}
+
+.shots{display:flex;gap:14px;overflow-x:auto;scroll-snap-type:x mandatory;scroll-padding-inline:clamp(16px,4vw,28px);padding-bottom:6px;margin-inline:calc(-1*clamp(16px,4vw,28px));padding-inline:clamp(16px,4vw,28px);scrollbar-width:thin}
+.shot{flex:0 0 min(62vw,210px);scroll-snap-align:start;display:grid;gap:10px;align-content:start}
+.shot img{border-radius:18px;border:1px solid var(--line);aspect-ratio:600/1227;object-fit:cover;object-position:top;background:var(--stone)}
+.shot span{font-size:14px;line-height:1.4;color:var(--char)}
+.shot span b{color:var(--forest);font-weight:600}
+.path{display:flex;flex-wrap:wrap;align-items:center;gap:6px;font-size:14px}
+.path .p{background:var(--leaf);color:var(--acc);border-radius:99px;padding:6px 11px;font-weight:500}
+.path .ar{color:var(--mute)}
+.alist{display:grid;gap:10px;margin:0;padding:0;list-style:none;counter-reset:a}
+.alist li{display:flex;gap:12px;align-items:flex-start;counter-increment:a}
+.alist li::before{content:counter(a);flex:none;width:26px;height:26px;border-radius:50%;background:var(--leaf);color:var(--acc);display:grid;place-items:center;font:700 13px/1 var(--f-h);margin-top:1px}
+.note{background:var(--leaf-l);border-left:3px solid var(--acc);border-radius:6px 16px 16px 6px;padding:12px 14px;font-size:14px;line-height:1.5;color:var(--forest)}
+
+/* chatgpt mock */
+.chat{pointer-events:none;user-select:none;background:var(--stone);border:1px solid var(--line);border-radius:22px;padding:14px;display:grid;gap:10px;max-width:420px}
+.file{display:flex;gap:10px;align-items:center;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:10px 12px;justify-self:start}
+.file i{width:34px;height:34px;border-radius:9px;background:var(--route);display:grid;place-items:center;color:#fff;font:700 10px/1 var(--f-b);font-style:normal}
+.file b{display:block;font:600 14px/1.2 var(--f-b);color:var(--forest)}
+.file small{color:var(--mute);font-size:12px}
+.mock{font:600 11px/1 var(--f-b);letter-spacing:.06em;text-transform:uppercase;color:var(--mute)}
+.composer{display:flex;align-items:center;gap:10px;background:var(--card);border:1px solid var(--line);border-radius:99px;padding:8px 8px 8px 10px;font-size:14px;color:var(--mute)}
+.plus{width:30px;height:30px;border-radius:50%;display:grid;place-items:center;box-shadow:0 0 0 3px #F5C518;color:var(--forest)}
+.send{margin-left:auto;width:30px;height:30px;border-radius:50%;background:var(--forest);color:var(--on-forest);display:grid;place-items:center}
+
+/* prompt */
+.prompt{position:relative;background:var(--stone);border:1px solid var(--line);border-radius:18px;overflow:hidden}
+.prompt pre{margin:0;padding:16px 16px 20px;white-space:pre-wrap;word-break:break-word;font:400 14px/1.55 var(--f-b);color:var(--char);max-height:260px;overflow:hidden;transition:max-height .35s ease}
+.prompt.open pre{max-height:none}
+.prompt:not(.open)::after{content:"";position:absolute;inset:auto 0 0;height:90px;background:linear-gradient(transparent,var(--stone));pointer-events:none}
+.prow{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+.copy.done{background:var(--forest);color:var(--bg)}
+.toast{font-size:14px;color:var(--forest);font-weight:500}
+
+/* author */
+.me{margin-block:28px 40px;background:#141010;color:#FFFFFF;border-radius:28px;padding:26px clamp(18px,5vw,34px);display:grid;gap:16px}
+.me-h{display:flex;gap:16px;align-items:center}
+.me img{width:76px;height:76px;border-radius:50%;object-fit:cover;border:3px solid var(--acc);flex:none}
+.me h2{color:#FFFFFF;font-size:clamp(22px,5.6vw,30px)}
+.me .role{font:600 14px/1.3 var(--f-b);color:var(--acc-soft);margin-top:4px}
+.me p{font-size:16px;line-height:1.55;opacity:.92;max-width:44ch}
+.me .btn{background:var(--acc);color:var(--on-acc)}
+.me .btn:hover{background:var(--acc-2)}
+.me .btn.ghost{background:transparent;color:#FFFFFF;box-shadow:inset 0 0 0 1px rgba(255,255,255,.35)}
+.me .row{display:flex;flex-wrap:wrap;gap:10px}
+footer{padding-bottom:28px;text-align:center}
+@media (prefers-reduced-motion:reduce){*{transition:none!important;scroll-behavior:auto!important}}
+</style>
+</head>
+<body>
+
+
+<div class="wrap">
+  <nav class="nav"><div class="nav-in">
+    <a class="brand" href="#top">ROSINKA.FM</a>
+    <a class="btn dark" href="#prompt">Промпт</a>
+  </div></nav>
+
+  <header class="hero" id="top">
+    <div class="hero-txt">
+      <span class="badge"><svg class="ic" viewBox="0 0 24 24"><path d="M12 21s-7-6.2-7-11.5A7 7 0 0 1 19 9.5C19 14.8 12 21 12 21z"/><circle cx="12" cy="9.5" r="2.5"/></svg>Вы написали «КАРТА», держите</span>
+      <h1>Ваш год <span class="g">на карте</span></h1>
+      <p class="lede">Ролик, где по карте рисуются все ваши поездки за год. Его соберёт ChatGPT из вашей Google Хронологии. Нужно три шага и пять минут.</p>
+      <div class="facts">
+        <span class="badge">1. Скачать файл</span>
+        <span class="badge">2. Отправить в ChatGPT</span>
+        <span class="badge">3. Вставить промпт</span>
+      </div>
+    </div>
+    <div class="map" aria-hidden="true"><canvas id="web"></canvas><div class="km">Пример: всего за год<b>10 059 км</b></div></div>
+  </header>
+
+  <main class="steps">
+    <section class="step" id="s1">
+      <div class="step-h"><span class="num">1</span><div>
+        <h2>Скачайте файл хронологии</h2>
+        <p>Хронология хранится прямо в телефоне. Выгрузите её одним файлом <b>Timeline.json</b>.</p>
+      </div></div>
+      <div class="tabs" role="tablist" aria-label="Телефон">
+        <button class="tab" role="tab" id="t-ios" aria-selected="true" aria-controls="p-ios">iPhone</button>
+        <button class="tab" role="tab" id="t-and" aria-selected="false" aria-controls="p-and">Android</button>
+      </div>
+      <div id="p-ios" role="tabpanel" aria-labelledby="t-ios" style="display:grid;gap:14px">
+        <div class="path"><span class="p">Google Карты</span><span class="ar">→</span><span class="p">аватарка</span><span class="ar">→</span><span class="p">Настройки</span><span class="ar">→</span><span class="p">Геолокация и личные данные</span><span class="ar">→</span><span class="p">Экспортировать хронологию</span></div>
+        <div class="shots">
+          <figure class="shot" style="margin:0"><img src="img/ios-1.jpg" alt="Google Карты, аватарка в правом верхнем углу" loading="lazy" width="600" height="1227"><span><b>1.</b> Откройте Google Карты и нажмите на свою аватарку справа вверху.</span></figure>
+          <figure class="shot" style="margin:0"><img src="img/ios-2.jpg" alt="Меню профиля, пункт Настройки" loading="lazy" width="600" height="1227"><span><b>2.</b> Выберите «Настройки».</span></figure>
+          <figure class="shot" style="margin:0"><img src="img/ios-3.jpg" alt="Настройки, пункт Геолокация и личные данные" loading="lazy" width="600" height="1227"><span><b>3.</b> Нажмите «Геолокация и личные данные».</span></figure>
+          <figure class="shot" style="margin:0"><img src="img/ios-4.jpg" alt="Пункт Экспортировать хронологию" loading="lazy" width="600" height="1227"><span><b>4.</b> Пролистайте до «Хронологии» и нажмите «Экспортировать хронологию».</span></figure>
+          <figure class="shot" style="margin:0"><img src="img/ios-5.jpg" alt="Окно Поделиться, кнопка Сохранить в Файлах" loading="lazy" width="600" height="1227"><span><b>5.</b> Нажмите «Сохранить в Файлах». Файл Timeline.json готов.</span></figure>
+        </div>
+        <p class="muted">Листайте картинки вбок →</p>
+      </div>
+      <div id="p-and" role="tabpanel" aria-labelledby="t-and" hidden style="gap:14px">
+        <div class="path"><span class="p">Настройки телефона</span><span class="ar">→</span><span class="p">Местоположение</span><span class="ar">→</span><span class="p">Хронология</span><span class="ar">→</span><span class="p">Экспорт</span></div>
+        <ol class="alist">
+          <li><span>Откройте <b>Настройки</b> телефона (не Google Карты).</span></li>
+          <li><span>Зайдите в <b>Местоположение</b>. На некоторых телефонах дальше нужно открыть «Службы геолокации».</span></li>
+          <li><span>Нажмите <b>Хронология</b>.</span></li>
+          <li><span>Выберите <b>Экспортировать данные хронологии</b> и сохраните файл в «Загрузки» или на Google Диск.</span></li>
+        </ol>
+      </div>
+      <p class="note">Хронология должна была быть включена раньше: ролик строится только из тех поездок, которые телефон уже записал.</p>
+    </section>
+
+    <section class="step" id="s2">
+      <div class="step-h"><span class="num">2</span><div>
+        <h2>Прикрепите файл в ChatGPT</h2>
+        <p>Это делается не здесь, а у вас в ChatGPT. Ниже картинка, как это выглядит.</p>
+      </div></div>
+      <div class="chat" aria-hidden="true" role="img"><span class="mock">Так это выглядит в ChatGPT</span>
+        <div class="file"><i>JSON</i><div><b>Timeline.json</b><small>файл прикреплён</small></div></div>
+        <div class="composer"><span class="plus"><svg class="ic" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg></span>Промпт из шага 3<span class="send"><svg class="ic" viewBox="0 0 24 24"><path d="M12 19V5M6 11l6-6 6 6"/></svg></span></div>
+      </div>
+      <ol class="alist">
+        <li><span>Откройте ChatGPT у себя на телефоне или компьютере: приложение или сайт chatgpt.com.</span></li>
+        <li><span>Нажмите <b>«+»</b>, выберите «Файлы» и прикрепите Timeline.json.</span></li>
+        <li><span>В том же чате вставьте промпт из шага 3 и отправьте.</span></li>
+      </ol>
+    </section>
+
+    <section class="step" id="prompt">
+      <div class="step-h"><span class="num">3</span><div>
+        <h2>Вставьте промпт и отправьте</h2>
+        <p>Скопируйте его одной кнопкой, вставьте в свой ChatGPT, в тот же чат, где файл, и нажмите «Отправить».</p>
+      </div></div>
+      <div class="prow">
+        <button class="btn dark copy" id="copy" type="button"><svg class="ic" viewBox="0 0 24 24"><rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15V6a2 2 0 0 1 2-2h9"/></svg><span>Скопировать промпт</span></button>
+        <span class="toast" id="toast" role="status"></span>
+      </div>
+      <div class="prompt" id="pbox"><pre id="ptext">Я прикрепляю свой файл Google Хронологии (Google Maps Timeline). Создай по нему готовый вертикальный ролик «Мой год на карте». Используй мои реальные координаты, даты, виды транспорта и расстояния из файла. Верни готовый MP4, который можно скачать и опубликовать в Reels.
+
+ИДЕЯ РОЛИКА
+
+Зритель всё время видит одну географическую карту. По ней движется маленький человечек, машина, велосипед или самолёт. За значком постепенно рисуется тёмно-красная линия текущего маршрута. Как только начинается следующее перемещение, весь предыдущий маршрут становится серым и остаётся на карте. Так за 45 секунд постепенно накапливается «паутинка» моих путешествий.
+
+1. ПРОЧИТАЙ МОЮ ХРОНОЛОГИЮ
+
+• Сначала определи структуру JSON, период записей и доступные типы перемещений. Названия полей могут различаться в разных версиях экспорта.
+• Возьми последние 12 месяцев, заканчивающиеся последней датой в файле. Если данных меньше, используй доступный период и укажи его точные даты.
+• Расположи перемещения в хронологическом порядке. Включи все записанные участки за выбранный период, в том числе короткие прогулки и повторные поездки по одному пути.
+• Для каждого участка найди время начала и окончания, вид транспорта, расстояние и географические точки. Если точки пути хранятся отдельно от записи о поездке, сопоставь их по времени.
+• Воспроизводи форму пути по имеющимся точкам. Если есть только начало и конец поездки, соедини их напрямую. Между концом одной записи и началом другой не дорисовывай путь, которого нет в данных. Остановки в местах посещения не считай отдельными поездками.
+
+2. СДЕЛАЙ НАСТОЯЩУЮ КАРТУ
+
+• Используй картографическую подложку с реальной географией, дорогами, границами, городами и водоёмами. Подойдёт светлая карта OpenStreetMap или аналогичная, по читаемости близкая к Google Maps. Сохрани необходимую атрибуцию карты.
+• Цвета спокойные: светлая суша, голубая вода, приглушённые дороги и подписи. Маршрут должен хорошо читаться на экране телефона.
+• Карта занимает весь вертикальный кадр. Во время движения оставь только саму карту, линии маршрутов, значок транспорта и необходимую подпись источника. Не добавляй верхние баннеры, даты на плашках, полосы прогресса, рамки телефона или круглые увеличительные вставки.
+• Не подписывай мой дом и не выделяй отдельным маркером город, в котором я живу.
+
+3. НАСТРОЙ КАМЕРУ — ЭТО САМАЯ ВАЖНАЯ ЧАСТЬ
+
+• В начале покажи целиком страну или основной регион, где проходила большая часть моих поездок, и немного соседних территорий. Если одна страна очень большая, подбери региональный масштаб, на котором видны несколько знакомых городов и мои основные направления.
+• Во время серии коротких поездок плавно приблизь ВСЮ карту примерно в 1,35 раза относительно стартового вида. Например, если сначала видно территорию шириной 400 км, после приближения должно быть видно около 300 км. В кадре должны сохраняться знакомые ориентиры.
+• Приближай камеру к району поездок постепенно. Удерживай близкий масштаб в течение серии соседних перемещений. Не запускай новый зум при каждой прогулке и не перескакивай от обзора страны к отдельным улицам.
+• Пусть значок свободно перемещается по карте. Камера может мягко смещаться вслед за общим направлением поездки. Не привязывай камеру жёстко к значку по центру и не заставляй карту реагировать на каждое колебание GPS.
+• Перед дальним перелётом или другой дальней поездкой начни плавно отдалять камеру. Во время поездки зритель должен увидеть на одном экране и точку отправления, и пункт назначения, и рисующуюся между ними линию. После возвращения плавно вернись к региональному масштабу. Если дальних поездок несколько, применяй этот принцип к фактическим маршрутам.
+• Все смещения и изменения масштаба делай с мягким разгоном и торможением, без резких склеек. Линии и значки должны точно совпадать с географией при любом движении камеры.
+
+4. АНИМИРУЙ МАРШРУТЫ И ТРАНСПОРТ
+
+• Текущий маршрут — тёмно-красная линия цвета #871E39. Она рисуется постепенно от начала пути до текущего положения значка. Впереди значка линия ещё не нарисована.
+• Пока идёт одна поездка, вся уже нарисованная часть ЭТОЙ поездки остаётся красной. Только с началом следующего перемещения предыдущая линия целиком меняет цвет на серый #888F94. Она остаётся видимой до конца ролика.
+• Завершённые маршруты рисуй чуть тоньше текущего. Для кадра 1080 × 1920 ориентир — около 6–7 пикселей для текущей линии и 3–5 пикселей для серых. Проверь читаемость на телефоне.
+• На переднем конце линии поставь один маленький значок по виду передвижения из файла: 🚶 пешком, 🚗 автомобиль, 🚴 велосипед, 🚌 автобус, 🚋 трамвай, 🚇 метро, 🚆 поезд, ✈️ самолёт. Если тип неизвестен, используй маленькую нейтральную точку.
+• Значок показывай сам по себе, без кружка, белой подложки, красной обводки, рамки или пина. Ориентир — до 40–44 пикселей при ширине изображения 1080 пикселей. Размер значка на экране остаётся примерно одинаковым при зуме.
+• Линия подходит к ногам человечка или к значку транспорта. Самолёт разверни по направлению полёта. При смене транспорта меняй только значок. Отдельный титр для этого не нужен.
+• Ускорь год до длины ролика. Короткие повторяющиеся перемещения можно показывать быстро. Длинным поездкам и перелётам выдели больше экранного времени, чтобы зритель успел проследить движение.
+
+5. СДЕЛАЙ ФИНАЛ
+
+• Примерно с 0-й по 38-ю секунду покажи движение и накопление маршрутов. Ближе к концу плавно подбери масштаб, в котором виден весь годовой узор.
+• С 38-й по 40-ю секунду задержи общую карту с полной паутинкой без таблицы, чтобы её можно было рассмотреть.
+• С 40-й по 45-ю секунду плавно покажи поверх карты аккуратную белую плашку со скруглёнными углами. Размести её так, чтобы самая интересная часть паутинки оставалась видна.
+• На плашке укажи точные даты периода и три показателя:
+  — Всего за период: [число] км.
+  — Из них пешком: [число] км.
+  — Самая дальняя поездка: [число] км, [откуда — куда], если места можно определить надёжно.
+• Общий километраж сделай самым крупным, тёмно-красным. Остальной текст — тёмным и хорошо читаемым. Подписи на русском языке.
+
+6. ПРАВИЛЬНО ПОСЧИТАЙ ЦИФРЫ
+
+• Для общего километража суммируй расстояния всех участков за выбранный период. Если экспорт содержит distanceMeters или аналогичное поле, используй его и переведи метры в километры.
+• Для дистанции пешком суммируй только пешеходные участки.
+• Самой дальней поездкой считай один записанный участок перемещения с максимальной дистанцией. Например, перелёт туда и обратный перелёт — два отдельных участка.
+• Не прибавляй GPS-трек повторно, если его расстояние уже учтено в записи о поездке. Если у участка нет готового расстояния, оцени его по последовательным координатам и сообщи об этом в ответе.
+• Рассчитывай статистику по моему файлу. Все страны, города, маршруты и числа должны соответствовать моим данным.
+
+7. ФОРМАТ И ПРОВЕРКА
+
+• Ровно 45 секунд, вертикально 9:16, 1080 × 1920, MP4, кодек H.264. Предпочтительно 60 кадров/с. Без музыки и озвучки.
+• Перед выдачей проверь начало, короткую прогулку, дальнюю поездку и финал. Убедись, что камера движется плавно, серые пути накапливаются, значок находится на конце красной линии, а плашка помещается в кадр.
+• В ответе дай ссылку на готовый MP4 и кратко укажи период, количество учтённых участков и три итоговых показателя. Если создать видео в этой среде технически невозможно, скажи об этом прямо.</pre></div>
+      <div class="prow"><button class="btn ghost" id="more" type="button" aria-expanded="false">Показать промпт целиком</button></div>
+      <p class="note">ChatGPT будет работать несколько минут. Если вместо видео пришла картинка или код, напишите ему: «Сделай MP4 и дай ссылку на скачивание».</p>
+    </section>
+  </main>
+
+  <section class="me">
+    <div class="me-h"><img src="img/ava.jpg" alt="Юлия Безуглая" width="76" height="76"><div>
+      <h2>Юлия Безуглая</h2><div class="role">маркетолог · rosinka.fm</div>
+    </div></div>
+    <p>Не забудьте подписаться! Здесь всё о продвижении и продажах в вашей нише.</p>
+    <div class="row">
+      <a class="btn" href="https://www.instagram.com/rosinka.fm" target="_blank" rel="noopener"><svg class="ic" viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="5"/><circle cx="12" cy="12" r="4"/><circle cx="17.5" cy="6.5" r=".8"/></svg>Instagram @rosinka.fm</a>
+      <a class="btn ghost" href="https://t.me/rosinkafm_official" target="_blank" rel="noopener"><svg class="ic" viewBox="0 0 24 24"><path d="M21 4 3 11l6 2 2 6 3-4 5 4z"/><path d="m9 13 8-6"/></svg>Telegram-канал</a>
+    </div>
+  </section>
+  <footer class="muted">© Юлия Безуглая, rosinka.fm</footer>
+</div>
+
+<script>
+(function(){
+  // tabs
+  var tabs=[['t-ios','p-ios'],['t-and','p-and']];
+  tabs.forEach(function(t){document.getElementById(t[0]).addEventListener('click',function(){
+    tabs.forEach(function(o){var on=o[0]===t[0];document.getElementById(o[0]).setAttribute('aria-selected',on);var p=document.getElementById(o[1]);p.hidden=!on;p.style.display=on?'grid':'';});
+  });});
+  // expand
+  var box=document.getElementById('pbox'),more=document.getElementById('more');
+  more.addEventListener('click',function(){var o=box.classList.toggle('open');more.textContent=o?'Свернуть':'Показать промпт целиком';more.setAttribute('aria-expanded',o);});
+  // copy
+  var btn=document.getElementById('copy'),lab=btn.querySelector('span'),toast=document.getElementById('toast'),txt=document.getElementById('ptext');
+  function ok(){btn.classList.add('done');lab.textContent='Скопировано ✓';toast.textContent='Теперь вставьте в ChatGPT';setTimeout(function(){btn.classList.remove('done');lab.textContent='Скопировать промпт';toast.textContent='';},3500);}
+  function fallback(){box.classList.add('open');var r=document.createRange();r.selectNodeContents(txt);var s=getSelection();s.removeAllRanges();s.addRange(r);
+    var done=false;try{done=document.execCommand('copy');}catch(e){}
+    if(done){ok();}else{toast.textContent='Текст выделен. Нажмите «Скопировать» в меню телефона.';}}
+  btn.addEventListener('click',function(){var t=txt.textContent;
+    if(navigator.clipboard&&navigator.clipboard.writeText){navigator.clipboard.writeText(t).then(ok,fallback);}else{fallback();}});
+  // route web animation
+  var cv=document.getElementById('web'),cx=cv.getContext('2d');
+  var reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
+  var seed=7;function rnd(){seed=(seed*16807)%2147483647;return seed/2147483647;}
+  var hubs=[[.42,.55],[.5,.48],[.36,.62],[.55,.6],[.46,.4]];
+  var trips=[];for(var i=0;i<26;i++){var a=hubs[Math.floor(rnd()*hubs.length)],far=i%9===8;
+    var b=far?[rnd()*.9+.05,rnd()<.5?.08+rnd()*.12:.82+rnd()*.1]:[a[0]+(rnd()-.5)*.28,a[1]+(rnd()-.5)*.2];
+    var pts=[],n=far?18:8;for(var k=0;k<=n;k++){var u=k/n;pts.push([a[0]+(b[0]-a[0])*u+(far?0:(rnd()-.5)*.02),a[1]+(b[1]-a[1])*u+(far?-Math.sin(u*Math.PI)*.06:(rnd()-.5)*.02)]);}
+    trips.push({p:pts,far:far});}
+  function css(n){return getComputedStyle(document.documentElement).getPropertyValue(n).trim();}
+  var W,H,dpr;function size(){var r=cv.getBoundingClientRect();dpr=Math.min(2,devicePixelRatio||1);W=r.width;H=r.height;cv.width=W*dpr;cv.height=H*dpr;}
+  function line(p,upto,col,w){if(upto<2)return;cx.strokeStyle=col;cx.lineWidth=w;cx.lineCap='round';cx.lineJoin='round';cx.beginPath();
+    for(var i=0;i<upto;i++){var x=p[i][0]*W,y=p[i][1]*H;i?cx.lineTo(x,y):cx.moveTo(x,y);}cx.stroke();}
+  var per=0.9,T0=performance.now()-10*per*1000;
+  function frame(now){cx.setTransform(dpr,0,0,dpr,0,0);cx.clearRect(0,0,W,H);
+    // soft land/water
+    cx.fillStyle=css('--leaf-l');cx.beginPath();cx.ellipse(W*.18,H*.25,W*.35,H*.2,.4,0,7);cx.fill();
+    cx.strokeStyle=css('--line');cx.lineWidth=1;for(var g=1;g<6;g++){cx.beginPath();cx.moveTo(0,H*g/6);cx.lineTo(W,H*g/6+8);cx.stroke();}
+    var t=reduce?trips.length:((now-T0)/1000/per)%(trips.length+3);
+    var cur=Math.min(Math.floor(t),trips.length),f=t-cur;
+    for(var i=0;i<cur;i++)line(trips[i].p,trips[i].p.length,css('--route-old'),1.6);
+    if(cur<trips.length){var tp=trips[cur].p,u=Math.max(2,Math.ceil(f*tp.length));line(tp,u,css('--route'),3.2);
+      var h=tp[u-1];cx.font='15px system-ui';cx.textAlign='center';cx.textBaseline='middle';cx.fillText(trips[cur].far?'✈️':(cur%3?'🚗':'🚶'),h[0]*W,h[1]*H-9);}
+    if(!reduce)requestAnimationFrame(frame);}
+  size();addEventListener('resize',size);requestAnimationFrame(frame);
+})();
+</script>
+
+</body>
+</html>
