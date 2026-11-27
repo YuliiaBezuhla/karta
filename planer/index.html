@@ -1,0 +1,104 @@
+<!doctype html>
+<html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Планер в 3D</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bodoni+Moda:ital,opsz,wght@0,6..96,400;0,6..96,500;1,6..96,400&family=Cormorant+Garamond:ital,wght@0,400;1,400&family=Pinyon+Script&family=Playfair+Display:wght@700;900&family=DM+Serif+Display&family=Cormorant+Garamond:wght@700&family=Bodoni+Moda:opsz,wght@6..96,800&family=Manrope:wght@400;600;800&display=swap" rel="stylesheet">
+<style>
+@font-face{font-family:Gogol;src:url(Gogol.woff) format("woff");font-display:swap}
+:root{--bg:#efe7e1;--ink:#2a1414;--mute:#7a6464;--chip:#fff;--line:#dccfc8}
+@media(prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#171011;--ink:#f4e9e6;--mute:#b9a3a0;--chip:#261b1c;--line:#3d2b2b}}
+:root[data-theme="dark"]{--bg:#171011;--ink:#f4e9e6;--mute:#b9a3a0;--chip:#261b1c;--line:#3d2b2b}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Manrope,system-ui,sans-serif}
+.wrap{max-width:900px;margin:0 auto;padding:20px 16px 40px}
+h1{font-family:"Bodoni Moda",serif;font-weight:500;font-size:clamp(28px,5vw,42px);line-height:1.1;margin:.2em 0 .1em}
+.sub{color:var(--mute);margin:0 0 14px;font-size:15px}
+.tabs,.ctl{display:flex;flex-wrap:wrap;gap:8px;justify-content:center}
+.tabs button,.ctl button{font:700 14px Manrope;border:1px solid var(--line);background:var(--chip);color:var(--ink);border-radius:99px;padding:9px 16px;cursor:pointer}
+.tabs button.on{background:#4e0912;color:#fff;border-color:#4e0912}
+.ctl button.on{border-color:#4e0912;box-shadow:inset 0 0 0 1px #4e0912}
+.stage{position:relative;height:min(118vw,640px);display:grid;place-items:center;perspective:1500px;touch-action:none;cursor:grab;user-select:none;margin:6px 0}
+.stage:active{cursor:grabbing}
+.shadow{position:absolute;bottom:5%;left:50%;width:calc(var(--w)*1.1);height:34px;transform:translateX(-50%);background:radial-gradient(closest-side,rgba(40,5,10,.45),transparent);filter:blur(6px)}
+:root{--w:min(60vw,300px);--h:calc(var(--w)*1.419);--d:calc(var(--w)*.176)}
+.book{position:relative;width:var(--w);height:var(--h);transform-style:preserve-3d}
+.f{position:absolute;left:0;top:0;backface-visibility:hidden}
+.front,.back{width:var(--w);height:var(--h);border-radius:2px 6px 6px 2px;overflow:hidden;container-type:inline-size}
+.front{transform:translateZ(calc(var(--d)/2))}
+.back{transform:rotateY(180deg) translateZ(calc(var(--d)/2));border-radius:6px 2px 2px 6px}
+.spine{width:var(--d);height:var(--h);left:calc((var(--w) - var(--d))/2);transform:rotateY(-90deg) translateZ(calc(var(--w)/2));border-radius:8px;overflow:hidden}
+.pages{width:var(--d);height:var(--h);left:calc((var(--w) - var(--d))/2);transform:rotateY(90deg) translateZ(calc(var(--w)/2 - 3px))}
+.top,.bottom{width:var(--w);height:var(--d);top:calc((var(--h) - var(--d))/2)}
+.top{transform:rotateX(90deg) translateZ(calc(var(--h)/2 - 3px))}
+.bottom{transform:rotateX(-90deg) translateZ(calc(var(--h)/2 - 3px))}
+.cover{background-color:#4e0912;color:#f2d6d0;background-image:repeating-linear-gradient(0deg,rgba(255,255,255,.035) 0 1px,transparent 1px 3px),repeating-linear-gradient(90deg,rgba(0,0,0,.06) 0 1px,transparent 1px 3px)}
+.front::after,.back::after{content:"";position:absolute;inset:0;pointer-events:none;background:linear-gradient(90deg,rgba(0,0,0,.28),rgba(0,0,0,0) 7%,rgba(255,255,255,.06) 9%,rgba(255,255,255,0) 14%),radial-gradient(120% 90% at 25% 10%,rgba(255,255,255,.08),transparent 60%)}
+.back::after{background:linear-gradient(270deg,rgba(0,0,0,.28),rgba(0,0,0,0) 7%),radial-gradient(120% 90% at 75% 10%,rgba(255,255,255,.06),transparent 60%)}
+.spine{background-color:#430810;background-image:linear-gradient(90deg,rgba(0,0,0,.35),rgba(255,255,255,.07) 30%,rgba(255,255,255,.02) 60%,rgba(0,0,0,.35)),repeating-linear-gradient(0deg,rgba(255,255,255,.03) 0 1px,transparent 1px 3px);color:#f2d6d0;display:flex;flex-direction:column;align-items:center;justify-content:space-between;padding:12% 0 8%}
+.spine .t{writing-mode:vertical-rl;font:500 calc(var(--d)*.27)/1 "Bodoni Moda",serif;letter-spacing:.12em;text-transform:uppercase}
+.spine .r{writing-mode:vertical-rl;font:600 calc(var(--d)*.17)/1 Manrope;letter-spacing:.25em;opacity:.8}
+.pages,.top,.bottom{--edge:#f4ece0;background-color:var(--edge);background-image:repeating-linear-gradient(90deg,rgba(120,90,70,.18) 0 1px,transparent 1px 2.5px);box-shadow:inset 0 0 0 3px #4e0912}
+.top,.bottom{background-image:repeating-linear-gradient(0deg,rgba(120,90,70,.18) 0 1px,transparent 1px 2.5px)}
+.edgered .pages,.edgered .top,.edgered .bottom{--edge:#6b0d18}
+.edgepink .pages,.edgepink .top,.edgepink .bottom{--edge:#e9b9be}
+.rib{position:absolute;bottom:calc(var(--h)*-.09);width:calc(var(--w)*.03);height:calc(var(--h)*.12);transform:translateZ(0);border-radius:0 0 2px 2px;clip-path:polygon(0 0,100% 0,100% 100%,50% 86%,0 100%)}
+.rib.a{left:42%;background:#7a1020}.rib.b{left:47%;background:#e9b9be;height:calc(var(--h)*.1)}
+/* typography on covers */
+.s{font-family:"Bodoni Moda",serif}.c{font-family:"Cormorant Garamond",serif}.p{font-family:"Pinyon Script",cursive}.g{font-family:Gogol,"Pinyon Script",cursive}.m{font-family:Manrope,sans-serif}
+.in{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center}
+.xs{font-size:2.7cqw;letter-spacing:.22em;text-transform:uppercase;line-height:1.6}
+.top9{position:absolute;top:9%;left:0;right:0}.bot{position:absolute;bottom:8%;left:0;right:0;text-align:center}
+.vl{width:1px;height:9cqw;background:currentColor;margin:5cqw auto;opacity:.8}
+.hint{text-align:center;color:var(--mute);font-size:14px;margin:4px 0 12px}
+.cap{text-align:center;max-width:560px;margin:14px auto 0;font-size:15px}
+.cap b{display:block;font-family:"Bodoni Moda",serif;font-size:22px;font-weight:500}
+.row{margin-top:10px}
+</style></head><body>
+<div class="wrap">
+<h1>Планер в 3D</h1>
+<p class="sub">Бордо, твёрдая обложка с фактурой ткани, А5, около 290 страниц. Сзади у всех трёх твоя фраза.</p>
+<div class="tabs" id="tabs"></div>
+<div class="stage" id="stage"><div class="shadow"></div><div class="book" id="book"></div></div>
+<p class="hint">Крути пальцем или мышкой</p>
+<div class="ctl" id="views">
+<button data-v="0,-24">Спереди</button><button data-v="180,-24">Сзади</button><button data-v="90,-8">Корешок</button><button data-v="-32,-14">Три четверти</button><button data-v="-20,62">Сверху на столе</button><button data-v="auto" class="on">Крутить</button>
+</div>
+<div class="ctl row" id="edges"><span class="hint" style="margin:8px 4px 0">Срез страниц:</span><button data-e="" class="on">кремовый</button><button data-e="edgered">бордо</button><button data-e="edgepink">розовый</button></div>
+<div class="cap" id="cap"></div>
+<div class="ctl row" id="fonts"></div>
+</div>
+<script>
+let SIGN='this is your sign';const FONTS=[{n:'Bodoni жирный',f:"'Bodoni Moda',serif",w:800,z:13.6,ls:'0'},{n:'Playfair',f:"'Playfair Display',serif",w:700,z:14.5,ls:'0'},{n:'Playfair Black',f:"'Playfair Display',serif",w:900,z:14,ls:'0'},{n:'DM Serif',f:"'DM Serif Display',serif",w:400,z:15.5,ls:'0'},{n:'Cormorant жирный',f:"'Cormorant Garamond',serif",w:700,z:17,ls:'0'},{n:'Bodoni тонкий (было)',f:"'Bodoni Moda',serif",w:400,z:15,ls:'0'}];let FONT=FONTS[1];const SIGNS=['this is your sign','do it scared','yes, you','no more hiding','read this twice','you know you should'];
+const BACK=`<div class="in"><div class="g" style="font-size:10cqw;line-height:1.3;padding:0 9%">на вас и так<br>всем похер,<br>а вы еще и<br>скромные.</div></div><div class="bot xs m" style="font-size:2.4cqw;opacity:.85">rosinka.fm</div>`;
+const B=[
+{n:5,t:'Post the one you\'re afraid to post',d:'Справа сверху «(this is your sign)».',
+get f(){return `<div class="top9 c" style="top:21%;font-size:3.8cqw;text-align:right;padding-right:11%;font-style:italic">(${SIGN})</div><div class="in" style="align-items:flex-start;padding-left:10%;text-align:left"><div class="p" style="font-size:12cqw;line-height:.8">Post</div><div class="s" style="font-size:9.5cqw;line-height:1">THE ONE<br>YOU'RE<br>AFRAID</div><div class="p" style="font-size:12cqw;line-height:.9;padding-left:25%">to post</div><div class="vl" style="margin-left:30%"></div><div class="xs c" style="padding-left:14%">trust your voice</div></div>`},sp:'post the one'},
+{n:6,t:'Personal brand',d:'Строка внизу в одну линию. Шрифт заголовка выбери кнопками ниже.',
+get f(){return `<div style="position:absolute;top:8%;left:9%;right:6%;text-align:left"><div style="font-family:${FONT.f};font-weight:${FONT.w};font-size:${FONT.z}cqw;line-height:.92;letter-spacing:${FONT.ls};color:#f4c9cf">PERSONAL<br>BRAND</div></div><div class="bot m" style="text-align:left;padding-left:9%;white-space:nowrap;font-size:2cqw;letter-spacing:.09em;text-transform:uppercase;opacity:.85">post that video · send that offer · start that brand</div>`},sp:'personal brand'},
+{n:9,t:'I am visible',d:'Для женщин-предпринимательниц: «journal for selfmade women».',
+f:`<div class="in"><div class="s" style="font-size:12cqw;line-height:1;letter-spacing:.04em">I<br>AM</div><div class="p" style="font-size:20cqw;line-height:.9;margin-top:-2cqw">visible</div></div><div class="bot xs m" style="letter-spacing:.25em">journal<br>for selfmade women</div>`,sp:'i am visible'}
+];
+const book=document.getElementById('book'),stage=document.getElementById('stage');
+let cur=0,ry=-32,rx=-14,auto=true,edge='';
+function draw(){const b=B[cur];book.className='book '+edge;book.innerHTML=`<div class="f front cover">${b.f}</div><div class="f back cover">${BACK}</div><div class="f spine"><span class="t">${b.sp}</span><span class="r">ROSINKA.FM</span></div><div class="f pages"></div><div class="f top"></div><div class="f bottom"></div><div class="rib a"></div><div class="rib b"></div>`;
+document.getElementById('cap').innerHTML=`<b>№${b.n} · ${b.t}</b>${b.d}`;
+const fg=document.getElementById('fonts');fg.style.display=cur==1?'flex':'none';fg.innerHTML=FONTS.map((x,i)=>`<button class="${x==FONT?'on':''}" data-f="${i}" style="font-family:${x.f.replace(/"/g,'&quot;')};font-weight:${x.w}">${x.n}</button>`).join('');
+document.getElementById('tabs').innerHTML=B.map((x,i)=>`<button class="${i==cur?'on':''}" data-i="${i}">№${x.n}</button>`).join('');}
+function apply(){book.style.transform=`rotateX(${rx}deg) rotateY(${ry}deg)`}
+document.getElementById('tabs').onclick=e=>{const i=e.target.dataset.i;if(i!=null){cur=+i;draw();}};
+document.getElementById('edges').onclick=e=>{if(e.target.dataset.e==null)return;edge=e.target.dataset.e;document.querySelectorAll('#edges button').forEach(x=>x.classList.toggle('on',x===e.target));draw();};
+const vb=document.getElementById('views');
+function setOn(btn){vb.querySelectorAll('button').forEach(x=>x.classList.toggle('on',x===btn))}
+let anim=null;
+function goTo(ty,tx){auto=false;cancelAnimationFrame(anim);const sy=ry,sx=rx;let dy=((ty-sy)%360+540)%360-180;const t0=performance.now();
+(function st(t){const k=Math.min(1,(t-t0)/700),e=1-Math.pow(1-k,3);ry=sy+dy*e;rx=sx+(tx-sx)*e;apply();if(k<1)anim=requestAnimationFrame(st)})(t0);}
+vb.onclick=e=>{const v=e.target.dataset.v;if(!v)return;setOn(e.target);if(v==='auto'){auto=true;return}const [y,x]=v.split(',').map(Number);goTo(y,x);};
+let drag=null;
+stage.addEventListener('pointerdown',e=>{drag={x:e.clientX,y:e.clientY};auto=false;setOn(null);cancelAnimationFrame(anim);stage.setPointerCapture(e.pointerId)});
+stage.addEventListener('pointermove',e=>{if(!drag)return;ry+=(e.clientX-drag.x)*.5;rx=Math.max(-70,Math.min(70,rx-(e.clientY-drag.y)*.35));drag={x:e.clientX,y:e.clientY};apply()});
+stage.addEventListener('pointerup',()=>drag=null);stage.addEventListener('pointercancel',()=>drag=null);
+let last=performance.now();(function loop(t){if(auto&&!drag){ry+=(t-last)*.025;apply()}last=t;requestAnimationFrame(loop)})(last);
+document.getElementById('fonts').onclick=e=>{const v=e.target.dataset.f;if(v!=null){FONT=FONTS[+v];draw();goTo(0,-20);}};
+draw();apply();
+</script>
+</body></html>
