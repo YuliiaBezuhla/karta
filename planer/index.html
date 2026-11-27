@@ -56,7 +56,7 @@ h1{font-family:"Bodoni Moda",serif;font-weight:500;font-size:clamp(28px,5vw,42px
 </style></head><body>
 <div class="wrap">
 <h1>Планер в 3D</h1>
-<p class="sub">Бордо, твёрдая обложка с фактурой ткани, А5, около 290 страниц. Сзади у всех трёх твоя фраза.</p>
+<p class="sub">Бордо, твёрдая обложка с фактурой ткани, А5, 224 страницы. У трёх первых сзади твоя фраза, у четвёртой она на лице.</p>
 <div class="tabs" id="tabs"></div>
 <div class="stage" id="stage"><div class="shadow"></div><div class="book" id="book"></div></div>
 <p class="hint">Крути пальцем или мышкой</p>
@@ -76,11 +76,14 @@ get f(){return `<div class="top9 c" style="top:21%;font-size:3.8cqw;text-align:r
 {n:6,t:'Personal brand',d:'Заголовок шрифтом DM Serif, строка внизу по центру.',
 get f(){return `<div style="position:absolute;top:8%;left:9%;right:6%;text-align:left"><div style="font-family:${FONT.f};font-weight:${FONT.w};font-size:${FONT.z}cqw;line-height:.92;letter-spacing:${FONT.ls};color:#f4c9cf">PERSONAL<br>BRAND</div></div><div class="bot m" style="text-align:center;white-space:nowrap;font-size:2.7cqw;letter-spacing:.07em;text-transform:uppercase;opacity:.85"><span id="bl">post that video · send that offer · start that brand</span></div>`},sp:'personal brand'},
 {n:9,t:'I am visible',d:'Для женщин-предпринимательниц: «journal for selfmade women».',
-f:`<div class="in"><div class="s" style="font-size:12cqw;line-height:1;letter-spacing:.04em">I<br>AM</div><div class="p" style="font-size:20cqw;line-height:.9;margin-top:-2cqw">visible</div></div><div class="bot xs m" style="letter-spacing:.25em">journal<br>for selfmade women</div>`,sp:'i am visible'}
+f:`<div class="in"><div class="s" style="font-size:12cqw;line-height:1;letter-spacing:.04em">I<br>AM</div><div class="p" style="font-size:20cqw;line-height:.9;margin-top:-2cqw">visible</div></div><div class="bot xs m" style="letter-spacing:.25em">journal<br>for selfmade women</div>`,sp:'i am visible'},
+{n:12,t:'На вас и так всем похер',d:'Новая, 4-я: твоя фраза на лице, сзади «this is your sign».',
+f:`<div class="in"><div class="g" style="font-size:13.5cqw;line-height:1.25;padding:0 7%;color:#f4c9cf">на вас и так<br>всем похер,<br>а вы еще и<br>скромные.</div></div><div class="bot xs m" style="font-size:2.4cqw;opacity:.85">rosinka.fm</div>`,
+bk:`<div class="in"><div class="p" style="font-size:13cqw;line-height:1">this is<br>your sign</div></div><div class="bot xs m" style="font-size:2.4cqw;opacity:.85">rosinka.fm</div>`,sp:'скромные'}
 ];
 const book=document.getElementById('book'),stage=document.getElementById('stage');
 let cur=0,ry=-32,rx=-14,auto=true,edge='';
-function draw(){const b=B[cur];book.className='book '+edge;book.innerHTML=`<div class="f front cover">${b.f}</div><div class="f back cover">${BACK}</div><div class="f spine"><span class="t">${b.sp}</span><span class="r">ROSINKA.FM</span></div><div class="f pages"></div><div class="f top"></div><div class="f bottom"></div><div class="rib a"></div><div class="rib b"></div>`;
+function draw(){const b=B[cur];book.className='book '+edge;book.innerHTML=`<div class="f front cover">${b.f}</div><div class="f back cover">${b.bk||BACK}</div><div class="f spine"><span class="t">${b.sp}</span><span class="r">ROSINKA.FM</span></div><div class="f pages"></div><div class="f top"></div><div class="f bottom"></div><div class="rib a"></div><div class="rib b"></div>`;
 document.getElementById('cap').innerHTML=`<b>№${b.n} · ${b.t}</b>${b.d}`;
 const fg=document.getElementById('fonts');fg.style.display=cur==1?'flex':'none';fg.innerHTML=FONTS.map((x,i)=>`<button class="${x==FONT?'on':''}" data-f="${i}" style="font-family:${x.f.replace(/"/g,'&quot;')};font-weight:${x.w}">${x.n}</button>`).join('');
 document.getElementById('tabs').innerHTML=B.map((x,i)=>`<button class="${i==cur?'on':''}" data-i="${i}">№${x.n}</button>`).join('');}
