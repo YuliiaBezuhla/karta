@@ -3,7 +3,7 @@
 function ckdRender(C,V,esc){
 var F=function(s){return esc(String(s==null?'':s)).replace(/\*\*([^*]+)\*\*/g,'<b>$1</b>').replace(/\*([^*]+)\*/g,'<span class="y">$1</span>').replace(/\|/g,'<br>');};
 var T=function(s){return String(s||'').replace(/[*|]/g,' ').replace(/\s+/g,' ').trim();};
-var P=(C.book&&C.book.length)?C.book.slice():(function(){var S=C.summary||[],o=[];if(S.length>6){for(var i=0;i<S.length;i+=2)o.push({cards:S.slice(i,i+2).map(function(s){return [s.t,s.d];})});}else{S.forEach(function(s){o.push({h:s.t,p:s.d,part:s.part});});}return o;})();
+var P=(C.book&&C.book.length)?C.book.slice():(C.summary||[]).map(function(s){return {h:s.t,p:s.d,part:s.part};});
 var cv=C.bookCover||{sc:'конспект',h:String(C.title||'').replace(/<\/?em>/g,'*')};
 var E=C.bookEnd||{};
 var mins=Math.max(2,Math.round(P.length*0.8));
@@ -129,8 +129,10 @@ var CKD_JS='if((C.book&&C.book.length)||(C.summary&&C.summary.length)){\nh+=('+c
 var CKD_BIND='\n/* ckdark */('+ckdBind.toString().replace(/\n/g,' ')+')();/* /ckdark */\n';
 function ckdPatch(code){
   var reNew=/if\(\(C\.book&&C\.book\.length\)\|\|\(C\.summary&&C\.summary\.length\)\)\{\n[\s\S]*?\n\}\n(?=if\(C\.)/;
-  if(!reNew.test(code)) throw new Error('no book block');
-  code=code.replace(reNew,function(){return CKD_JS;});
+  var reOld=/if\(C\.summary&&C\.summary\.length\)\{\n[\s\S]*?\n\}\n(?=if\(C\.)/;
+  if(reNew.test(code)) code=code.replace(reNew,function(){return CKD_JS;});
+  else if(reOld.test(code)) code=code.replace(reOld,function(){return CKD_JS;});
+  else throw new Error('no book block');
   code=code.replace(/<style id="ckb-css">[\s\S]*?<\/style>/,'');
   code=code.replace(/<link rel="stylesheet" href="https:\/\/fonts\.googleapis\.com\/css2\?family=Oswald[^>]*><style id="ckd-css">[\s\S]*?<\/style>/,'');
   var si=code.indexOf('</style>'); if(si<0) throw new Error('no style');
